@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+
+    <title>门诊病历</title>
+    <style>
+
+        /* 基础样式 - 统一字体系统 */
+        body {
+            font-family: "Times New Roman", "Times", "STSong", "SimSun", "Microsoft YaHei", Arial, sans-serif;
+            font-size: 13pt; /* 基础字体大小 */
+            line-height: 1.4; /* 行高 */
+            color: #000;
+            margin: 0;
+            padding: 5mm; /* 页边距 */
+            background: white;
+            position: relative;
+            width: 148mm; /* A5宽度 */
+            height: 210mm; /* A5高度 */
+            margin: 0 auto
+        }
+
+        /* 化学表达式字体支持 - 优化显示效果 */
+        .chemical-formula {
+            font-family: "Times New Roman", "Times", "STSong", "SimSun", "Microsoft YaHei", Arial, sans-serif;
+            font-variant: normal;
+            font-feature-settings: "subs" 1, "sups" 1;
+            letter-spacing: 0.5px; /* 增加字符间距，提高可读性 */
+            line-height: 1.3; /* 适中的行高 */
+        }
+
+
+        /* 标题样式 */
+        .header {
+            text-align: center;
+            margin-bottom: 4pt; /* 减小下边距，更紧凑 */
+            border-bottom: 2px solid #000; /* 减小边框粗细 */
+            position: relative;
+            z-index: 1;
+        }
+
+        .header h1 {
+            font-size: 18pt; /* 标题字体大小 */
+            font-weight: bold;
+            margin: 0 0 6pt 0; /* 下边距 */
+            letter-spacing: 2px; /* 字间距 */
+        }
+
+        .prescription-no-table {
+            width: 100%;
+            font-size: 12pt;
+            margin: 1pt 0;
+            border-collapse: collapse;
+            z-index: 5;
+        }
+
+        /* 开具日期/科室行 - 两列布局 */
+        .prescription-info-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            font-size: 12pt;
+            margin: 1pt 0;
+            padding: 0 1pt;
+            border-bottom: 2px solid #000;
+        }
+
+        .prescription-info-row .info-item {
+            padding: 0 1pt;
+        }
+
+        .prescription-info-cell {
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        .prescription-info-cell-right {
+            text-align: right;
+            vertical-align: middle;
+        }
+
+        .fee-type-label {
+            font-weight: normal;
+            font-size: 12pt; /* 字体大小 */
+        }
+
+        .fee-type-options {
+            display: inline-flex;
+            gap: 2px;
+            align-items: center;
+        }
+
+        .fee-option {
+            font-size: 12pt;
+            background-color: #f9f9f9;
+            margin-right: 2px; /* 改为一个汉字宽度 */
+            padding: 1px 1px; /* 添加适当的内边距 */
+        }
+
+        /* 患者信息区域 */
+        .patient-info {
+            font-size: 11pt; /* 字体大小 */
+            line-height: 1.8pt;
+            margin-top: 2pt; /* 下边距 */
+            margin-bottom: 4pt; /* 下边距 */
+            padding-bottom: 4pt;
+        }
+
+        /* 患者信息行 - 使用 display:table 实现兼容性布局 */
+        .patient-info-row {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+            margin-bottom: 4pt;
+        }
+
+        /* 患者信息单元格 */
+        .patient-info-cell {
+            display: table-cell;
+            vertical-align: middle;
+            padding: 0 1pt;
+            font-size: 11pt;
+            line-height: 1.3;
+            text-align: left;
+        }
+
+        /* 第一列 */
+        .patient-info-row .patient-info-cell:nth-child(1) {
+            width: 50%;
+        }
+
+        /* 第二列 */
+        .patient-info-row .patient-info-cell:nth-child(2) {
+            width: 50%;
+        }
+
+        /* 标签两端对齐 */
+        .patient-info-label {
+            display: inline-block;
+            width: 4em;
+            font-weight: bold;
+            text-align: justify;
+            text-align-last: justify;
+            text-justify: distribute-all-lines;
+            white-space: nowrap;
+        }
+
+        .patient-info-label-colon {
+            display: inline-block;
+        }
+
+        .maindiag-info-cell {
+            font-size: 11pt;
+            padding: 0 1pt;
+            line-height: 1.1;
+            text-align: left;
+            white-space: normal;
+            word-break: break-all;
+        }
+
+        /* 处方内容区域 */
+        .prescription-content {
+            font-size: 12pt; /* 字体大小 */
+            /*height: 350px; !* 高度 *!*/
+        }
+
+        .rp-label {
+            font-size: 14pt; /* 字体大小，保持层次 */
+            font-weight: bold;
+            margin-bottom: 4pt; /* 下边距 */
+        }
+
+        /* 医生信息区域 */
+        .doctor-info {
+            font-size: 12pt;
+            text-align: right;
+            margin-top: 100pt;
+        }
+
+        .doctor-info img {
+            vertical-align: middle;
+        }
+
+        /* 注意事项 */
+        .notes {
+            position: relative;
+            z-index: 1;
+            bottom: 0;
+            width: 100%;
+            font-size: 10pt; /* 字体大小 */
+            padding: 2pt; /* 内边距 */
+        }
+
+        .notes-title {
+            font-weight: bold;
+            margin-bottom: 4pt; /* 下边距 */
+            font-size: 11pt; /* 稍大字体突出标题 */
+        }
+
+        .notes ul {
+            margin: 0;
+            padding-left: 20pt;
+            list-style-type: decimal;
+        }
+
+        .notes li {
+            margin-bottom: 2pt;
+        }
+
+        /* 通用表格优化 - 自动列宽 */
+        table {
+            /*table-layout: auto; !* 自动表格布局 *!*/
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 8pt;
+        }
+
+        .td {
+            padding: 3pt 6pt; /* 内边距 */
+            vertical-align: top;
+            white-space: nowrap; /* 防止换行 */
+            overflow: hidden; /* 隐藏溢出内容 */
+            text-overflow: ellipsis; /* 溢出时显示省略号 */
+            font-size: 11pt; /* 字体大小 */
+            word-break: keep-all; /* 防止单词断行 */
+            line-height: 1.1; /* 行高 */
+            font-family: "Times New Roman", "Times", "STSong", "SimSun", "Microsoft YaHei", Arial, sans-serif;
+        }
+
+        /* 处方内容表格优化 */
+        .prescription-content table {
+            table-layout: auto; /* 自动列宽 */
+        }
+
+        .prescription-content .td {
+            font-size: 12pt; /* 字体大小 */
+            padding: 1pt 2pt 1pt 0; /* 内边距 */
+            white-space: nowrap;
+        }
+
+        /* 处方药品信息行 */
+        .prescription-content table tr:first-child .td:nth-child(1) {
+            text-align: left;
+        }
+
+        .prescription-content table tr:first-child .td:nth-child(2) {
+            font-size: 12pt;
+            text-align: left;
+            white-space: normal; /* 允许换行 */
+            word-break: break-all; /* 允许单词断行 */
+            line-height: 1.1; /* 行高 */
+        }
+
+        .prescription-content table tr .td:nth-child(3) {
+            text-align: right; /* 右对齐，显示在最右边 */
+        }
+
+        /* 用法用量行（跨列显示） */
+        .prescription-content table tr:nth-child(2) .td {
+            white-space: normal;
+            word-break: break-all;
+            font-size: 12pt; /* 字体大小 */
+            padding: 1pt 2pt; /* 内边距 */
+            line-height: 1.1; /* 行高 */
+            font-family: "Times New Roman", "Times", "STSong", "SimSun", "Microsoft YaHei", Arial, sans-serif;
+        }
+
+        /* 药品规格化学表达式支持 */
+        .prescription-content .td:nth-child(2) {
+            font-family: "Times New Roman", "Times", "STSong", "SimSun", "Microsoft YaHei", Arial, sans-serif;
+        }
+
+        /* 长内容特殊优化 */
+        .prescription-content .td {
+            overflow-wrap: break-word; /* 长单词换行 */
+            hyphens: auto; /* 自动连字符 */
+        }
+
+        /* 药品规格列特殊处理 */
+        .prescription-content table tr:first-child .td:nth-child(2) {
+            max-height: 40px; /* 限制最大高度 */
+            overflow: visible; /* 允许内容溢出显示 */
+        }
+
+        /* 用法用量列特殊处理 */
+        .prescription-content table tr:nth-child(2) .td {
+            min-height: 25px; /* 确保最小高度 */
+            vertical-align: top; /* 顶部对齐 */
+        }
+
+        /* A4打印优化 */
+        @media print {
+            @page {
+                size: A5;
+                margin: 5mm;
+            }
+
+            .image-overlay {
+                z-index: 100;
+                pointer-events: none;
+            }
+
+            body {
+                font-size: 11pt;
+                padding: 5mm;
+                margin: 0;
+                width: 148mm;
+                height: 210mm;
+            }
+
+            /* 通用表格打印优化 */
+            table {
+                width: 100%;
+                table-layout: auto; /* 自动列宽 */
+            }
+
+            .td {
+                font-size: 10pt !important;
+                padding: 1pt 1pt;
+                white-space: nowrap;
+                overflow: visible;
+                text-overflow: unset;
+            }
+
+            /* 患者信息打印优化 */
+            .patient-info-row {
+                display: table !important;
+                width: 100% !important;
+                margin-bottom: 0 !important;
+            }
+
+            .patient-info-cell {
+                display: table-cell !important;
+                font-size: 11pt !important;
+                padding: 0 1pt !important;
+                vertical-align: middle !important;
+                overflow: visible;
+                text-overflow: unset;
+            }
+
+            .patient-info-label {
+                display: inline-block !important;
+                width: 4em !important;
+                text-align: justify !important;
+                text-align-last: justify !important;
+            }
+
+            /* 处方内容表格打印优化 */
+            .prescription-content .td {
+                font-size: 12pt !important;
+                padding: 1pt 1pt;
+            }
+
+            .prescription-content table tr:first-child .td:nth-child(2) {
+                white-space: normal;
+                word-break: break-all;
+                line-height: 1.0;
+            }
+
+            .prescription-content table tr:nth-child(2) .td {
+                font-size: 12pt !important;
+                padding: 1pt 1pt;
+                white-space: normal;
+                word-break: break-all;
+                line-height: 1.1;
+            }
+
+            /* 医师签名打印优化 */
+            .doctor-info-cell {
+                font-size: 12pt !important;
+            }
+
+            /* 头部信息表格打印优化 */
+            .header-info-table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                margin-bottom: 3pt !important;
+            }
+
+            .header-info-table td {
+                vertical-align: middle !important;
+                padding: 0 !important;
+            }
+
+            .header-left-cell {
+                text-align: left !important;
+                width: 15% !important;
+            }
+
+            .header-center-cell {
+                text-align: center !important;
+                width: 70% !important;
+            }
+
+            .header-right-cell {
+                text-align: right !important;
+                width: 15% !important;
+            }
+
+
+            .tips {
+                display: inline-block !important;
+                padding: 3px 5px !important;
+                border: 1px solid #cfcaca !important;
+                border-radius: 3px !important;
+                color: #000 !important;
+                background-color: #f9f9f9 !important;
+                font-size: 12pt !important;
+                white-space: nowrap !important;
+                transform: scale(1.1);
+                transform-origin: top right;
+            }
+
+            /* 处方号打印优化 */
+            .prescription-no-table {
+                width: 100%;
+                font-size: 12pt;
+                border-collapse: collapse;
+                margin: 1pt 0;
+            }
+
+            .prescription-info-row {
+                display: flex !important;
+                justify-content: space-between !important;
+                align-items: center !important;
+                font-size: 12pt !important;
+                margin: 1pt 0 !important;
+                padding: 0 1pt !important;
+            }
+
+            .prescription-info-cell {
+                text-align: left !important;
+            }
+
+            .prescription-info-cell-right {
+                text-align: right !important;
+            }
+
+            .fee-type-options {
+                display: inline-flex;
+                gap: 3px;
+                align-items: center;
+            }
+
+            .fee-option {
+                padding: 0px 2px;
+                /*border: 1px solid #000;*/
+                border-radius: 1px;
+                font-size: 12pt;
+                background-color: white;
+                margin-right: 2px;
+            }
+
+            /* 虚线文字打印优化 */
+            .dashed-line {
+                padding-top: 5px;
+            }
+
+            .dashed-line-text {
+                display: inline-block;
+                background-color: white;
+                padding: 1px 10px;
+                font-size: 10pt;
+                color: #000;
+                white-space: nowrap;
+            }
+        }
+
+        .image-overlay {
+            z-index: 100; /* 确保在最上层 */
+            pointer-events: none; /* 不拦截鼠标事件 */
+        }
+
+        .dashed-line {
+            border-top: 2px dashed #000;
+            margin: 5px 0;
+            text-align: center;
+            padding-top: 4px;
+        }
+
+        .dashed-line-text {
+            display: inline-block;
+            background-color: white;
+            font-size: 10pt;
+            color: #000;
+            white-space: nowrap;
+        }
+
+        .image {
+            vertical-align: middle;
+            margin-left: 5px;
+            width: 60px;
+            height: 20px;
+        }
+
+
+        /* 头部信息表格 - 左中右三列布局 */
+        .header-info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 3pt;
+        }
+
+        .header-info-table td {
+            vertical-align: middle;
+            padding: 0;
+        }
+
+        .header-left-cell {
+            text-align: left;
+            width: 15%;
+        }
+
+        .header-center-cell {
+            text-align: center;
+            width: 70%;
+        }
+
+        .header-right-cell {
+            text-align: right;
+            width: 15%;
+        }
+
+        /* 二维码定位样式 */
+        .tips {
+            display: inline-block;
+            padding: 3px 5px;
+            border: 1px solid #cfcaca;
+            border-radius: 3px;
+            color: #000;
+            background-color: #f9f9f9;
+            font-size: 12pt;
+            white-space: nowrap;
+            transform: scale(1.1);
+            transform-origin: top right;
+        }
+
+    </style>
+</head>
+<body>
+    <!-- 页面标题 -->
+    <div class="header">
+        <!-- 头部信息表格：左中右三列布局 -->
+        <table class="header-info-table">
+            <tr>
+                <td class="header-left-cell">
+                    <!-- 左侧空白占位 -->
+                </td>
+                <td class="header-center-cell">
+                    <h1 th:text="${header.hospName}">西电集团医院互联网医院</h1>
+                </td>
+                <td class="header-right-cell">
+                    <!--                <div class="tips" th:text="${header.setlName}">普通</div>-->
+                </td>
+            </tr>
+        </table>
+        <h1>门诊病历</h1>
+        <div style="position: absolute; top: 20px; width: 100%; text-align: center; z-index: 100;">
+            <img border="0" th:src="${header.signature}" th:if="${!#strings.isEmpty(header.signature)}"
+                 src="https://internet-hospital.yfzmz01.com//prod/hospital/sign/6dc2bbaefa90425cbcf7d3be13b05010.png"
+                 width="100" height="auto" class="image-overlay">
+        </div>
+    </div>
+
+
+    <div class="prescription-info-row">
+        <div class="info-item"><strong>姓名：</strong><span th:text="${patientInfo.patnName}">高宁宁</span></div>
+        <div class="info-item"><strong>性别：</strong><span th:text="${patientInfo.gend}">女</span></div>
+        <div class="info-item"><strong>年龄：</strong><span th:text="${patientInfo.patnAge}">35</span>岁</div>
+        <div class="info-item"><strong>科室：</strong><span th:text="${patientInfo.prscDeptName}">全科医疗科</span></div>
+    </div>
+
+    <!-- 患者基本信息 -->
+    <div class="patient-info">
+        <div class="patient-info-row">
+            <div class="patient-info-cell">
+                <span class="patient-info-label">就诊时间</span><span class="patient-info-label-colon">：</span><span
+                    th:text="${patientInfo.prscTime}">2024-07-24 17:09:15</span>
+            </div>
+            <div class="patient-info-cell">
+                <span class="patient-info-label">就诊号</span><span class="patient-info-label-colon">：</span><span
+                    th:text="${patientInfo.iptOtpNo}">998942945405696</span>
+            </div>
+        </div>
+        <div class="patient-info-row">
+            <div class="patient-info-cell">
+                <span class="patient-info-label">主诉</span><span class="patient-info-label-colon">：</span><span
+                    th:text="${mainAppeal}"></span>
+            </div>
+        </div>
+        <div class="patient-info-row">
+            <div class="patient-info-cell">
+                <span class="patient-info-label">现病史</span><span class="patient-info-label-colon">：</span><span></span>
+            </div>
+        </div>
+        <div class="patient-info-row">
+            <div class="patient-info-cell">
+                <span class="patient-info-label">手术史</span><span class="patient-info-label-colon">：</span><span></span>
+            </div>
+        </div>
+        <div class="patient-info-row">
+            <div class="patient-info-cell">
+                <span class="patient-info-label">过敏史</span><span class="patient-info-label-colon">：</span><span>否认</span>
+            </div>
+        </div>
+        <div class="patient-info-row">
+            <div class="patient-info-cell">
+                <span class="patient-info-label">诊断</span><span class="patient-info-label-colon">：</span><span th:text="${patientInfo.maindiagName}"></span>
+            </div>
+        </div>
+        <div class="patient-info-row">
+            <div class="patient-info-cell">
+                <span class="patient-info-label">诊断意见</span><span class="patient-info-label-colon">：</span>
+                <span th:each="pre, stat : ${prescriptionContent}" th:text="${pre.drugName} + '：' + ${pre.usage}"></span>
+            </div>
+        </div>
+        <div class="patient-info-row">
+            <div class="patient-info-cell">
+                <span class="patient-info-label">健康教育</span><span class="patient-info-label-colon">：</span>
+                线上复诊开方，适用线下已确诊疾病、已用过问诊的药品且无不良反应。请严格按照原处方和药品说明书用法用量使用。用药前请仔细阅读说明书中禁忌、注意事项等内容，用药过程中如有不适，请随时线下医院检查就诊，注意按时复诊。
+            </div>
+        </div>
+    </div>
+
+    <!-- 医生签名区域 -->
+    <div class="doctor-info">
+        <div class="doctor-info-row">
+            <div class="doctor-info-cell" style="text-align: right;">
+                医生：
+                <img border="0" th:if="${!#strings.isEmpty(doctorInfo.drNameImage)}" th:src="${doctorInfo.drNameImage}"
+                     src="https://img1.baidu.com/it/u=70743434,3268599311&fm=253&fmt=auto&app=138&f=PNG?w=500&h=354"
+                     width="100" height="30" class="image">
+            </div>
+        </div>
+    </div>
+
+    <div style="border-bottom: 2px solid #000; margin: 40pt 0 0 0;"></div>
+
+</body>
+</html>
